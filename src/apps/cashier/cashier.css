@@ -1,0 +1,151 @@
+.cashier { min-height: 100vh; }
+.cashier-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background: var(--bhar);
+  color: #fff;
+}
+.cashier-top .user { display: flex; align-items: center; gap: 10px; }
+.cashier-tabs { display: flex; gap: 6px; background: rgba(255,255,255,0.14); padding: 4px; border-radius: var(--r-full); }
+.cashier-tabs button {
+  padding: 8px 18px;
+  border-radius: var(--r-full);
+  font-weight: 700;
+  font-size: 15px;
+  color: rgba(255,255,255,0.8);
+}
+.cashier-tabs button.on { background: #fff; color: var(--bhar); }
+
+.pos-wrap { display: grid; grid-template-columns: 1fr 340px; gap: 18px; padding: 18px; align-items: start; }
+@media (max-width: 900px) {
+  .pos-wrap { grid-template-columns: 1fr; }
+  .pos-order { order: -1; }
+}
+
+.pos-cats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.pos-cats .chip { min-height: 38px; font-size: 14px; padding: 6px 14px; }
+
+.pos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.pos-tile {
+  background: var(--jibs-card);
+  border: 2px solid var(--raml);
+  border-radius: var(--r-md);
+  text-align: start;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 0.07s ease, border-color 0.1s ease;
+}
+.pos-tile:active { transform: scale(0.97); }
+.pos-tile.na { opacity: 0.55; }
+.pos-tile:hover { border-color: var(--bhar); }
+.pos-tile .art { aspect-ratio: 1.5; }
+.pos-tile .tt-body { padding: 8px 10px 10px; }
+.pos-tile .tt-name { font-weight: 700; font-size: 14.5px; line-height: 1.3; min-height: 2.6em; }
+.pos-tile .tt-tail { display: flex; align-items: center; justify-content: space-between; margin-top: 5px; }
+.pos-tile .tt-price { font-weight: 800; color: var(--bhar); font-size: 15px; font-variant-numeric: tabular-nums; }
+.pos-tile .tt-add {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-full);
+  background: var(--bhar);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pos-order {
+  position: sticky;
+  top: 12px;
+  background: var(--jibs-card);
+  border: 1.5px solid var(--raml);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  padding: 16px;
+  max-height: calc(100vh - 30px);
+  overflow-y: auto;
+}
+.pos-order h2 { font-size: 19px; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pos-line { display: flex; gap: 10px; padding: 9px 0; border-top: 1px dashed var(--raml); align-items: center; }
+.pos-line .nm { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 500; }
+.pos-line .stepper { gap: 4px; }
+.pos-line .stepper button { min-width: 32px; height: 32px; font-size: 17px; }
+.pos-line .qty { min-width: 18px; font-size: 15px; }
+.pos-line .ln-price { font-weight: 800; font-size: 14px; color: var(--bhar); min-width: 60px; text-align: end; }
+
+.pos-total { border-top: 1.5px solid var(--raml-deep); margin-top: 10px; padding-top: 12px; }
+.pos-total .tr { display: flex; justify-content: space-between; font-weight: 700; font-size: 16px; }
+.pos-total .tr.grand { font-size: 21px; color: var(--bhar); margin-top: 4px; }
+
+.pending-card { padding: 14px; margin-top: 12px; }
+.pending-card .ph { display: flex; align-items: center; justify-content: space-between; }
+.pending-card .p-no { font-family: var(--font-display); font-weight: 700; font-size: 18px; }
+.pending-art a { font-weight: 700; color: var(--bhar); }
+
+/* شبكة الطاولات للكاشير */
+.cs-tbl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.cs-tbl {
+  background: var(--jibs-card);
+  border: 1.5px solid var(--raml);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  text-align: start;
+  cursor: pointer;
+  transition: transform 0.07s ease, border-color 0.12s ease;
+}
+.cs-tbl:hover { border-color: var(--bhar); }
+.cs-tbl:active { transform: scale(0.97); }
+.cs-tbl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  color: #fff;
+}
+.cs-tbl-head.busy { background: linear-gradient(135deg, var(--bhar), var(--bhar-deep)); }
+.cs-tbl-head.review { background: var(--zaafran); }
+.cs-tbl-no { font-family: var(--font-display); font-size: 26px; font-weight: 800; }
+.cs-tbl-foot { padding: 10px 14px 12px; }
+.cs-tbl-state { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.cs-tbl-tally { display: flex; align-items: baseline; justify-content: space-between; margin-top: 8px; }
+.cs-tbl-tally .cnt { font-size: 13px; color: var(--fham-3); font-weight: 700; }
+.cs-tbl-tally b { color: var(--bhar); font-size: 16px; font-weight: 800; }
+@media (max-width: 900px) { .cs-tbl-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+/* أزرار كبيرة */
+.btn-big { min-height: 60px; font-size: 18px; }
+
+.cashier-session { padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.cashier-session .s-t { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.cashier-session .s-sub { font-size: 13px; color: var(--fham-3); }
+
+/* الفاتورة */
+.receipt { background: #fff; color: #1c2e36; font-family: var(--font-body); direction: rtl; }
+.receipt-body { padding: 18px 20px; font-size: 14px; }
+.receipt .r-head { text-align: center; border-bottom: 1.5px dashed #999; padding-bottom: 10px; }
+.receipt .r-head h3 { font-family: var(--font-display); font-size: 22px; display: flex; justify-content: center; gap: 8px; }
+.receipt .r-head p { color: #666; font-size: 12px; margin-top: 2px; }
+.receipt .r-row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
+.receipt .r-meta { border-bottom: 1px dashed #bbb; padding: 8px 0; margin-top: 6px; font-size: 13px; }
+.receipt .r-items { margin-top: 8px; }
+.receipt .r-item { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; }
+.receipt .r-item .n { flex: 1; }
+.receipt .r-total { border-top: 1.5px dashed #999; margin-top: 10px; padding-top: 10px; font-weight: 800; font-size: 17px; display: flex; justify-content: space-between; }
+.receipt .r-foot { text-align: center; margin-top: 14px; font-size: 12px; color: #777; }
+.receipt .r-footer { text-align: center; margin-top: 10px; color: #999; font-size: 11px; padding: 10px 0 14px; }
+@media print {
+  body { background: #fff; }
+  body * { visibility: hidden; }
+  .receipt, .receipt * { visibility: visible; }
+  .receipt { position: fixed; inset: 0; width: 80mm; }
+}

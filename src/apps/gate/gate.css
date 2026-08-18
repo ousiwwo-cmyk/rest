@@ -1,0 +1,52 @@
+.gate {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(70% 50% at 85% 0%, rgba(21, 91, 122, 0.25), transparent 60%),
+    radial-gradient(60% 40% at 5% 100%, rgba(169, 106, 59, 0.25), transparent 55%),
+    var(--jibs);
+}
+.gate-card {
+  width: min(100%, 720px);
+  background: var(--jibs-card);
+  border: 1px solid var(--raml);
+  border-radius: 28px;
+  box-shadow: var(--shadow-2);
+  padding: 34px 30px;
+  position: relative;
+  overflow: hidden;
+}
+.gate-card::after {
+  content: "";
+  position: absolute;
+  inset: -30% -15% auto auto;
+  width: 55%;
+  height: 80%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 2.2 2.2'%3E%3Cpath d='M0,-1 L0.27,-0.55 L0.91,-0.6 L0.45,-0.14 L0.7,0.62 L0,0.32 L-0.7,0.62 L-0.45,-0.14 L-0.91,-0.6 L-0.27,-0.55 Z' fill='%23A96A3B' opacity='0.06'/%3E%3C/svg%3E");
+  background-size: 60px;
+  pointer-events: none;
+}
+.gate-head { position: relative; z-index: 1; text-align: center; margin-bottom: 26px; }
+.gate-head .word { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 34px; color: var(--bhar); }
+.gate-head p { color: var(--fham-2); margin-top: 8px; }
+
+.gate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; position: relative; z-index: 1; }
+.gate-app {
+  text-align: start;
+  border: 2px solid var(--raml);
+  border-radius: var(--r-lg);
+  padding: 18px;
+  background: var(--jibs-card);
+  cursor: pointer;
+  transition: transform 0.08s ease, border-color 0.1s ease;
+}
+.gate-app:hover { border-color: var(--nhas); transform: translateY(-2px); }
+.gate-app .ic { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+.gate-app h3 { font-size: 17px; }
+.gate-app p { font-size: 12.5px; color: var(--fham-2); margin-top: 4px; line-height: 1.6; }
+.gate-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+.gate-hint { font-size: 12px; color: var(--fham-3); }
+.gate-reset { font-size: 13px; font-weight: 700; color: var(--bhar); text-decoration: underline; }

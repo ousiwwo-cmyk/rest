@@ -1,0 +1,49 @@
+:root {
+  /* ——— الهوية: القصبة البيضاء ——— */
+  --bhar: #155b7a;            /* بحري — اللون الأساسي */
+  --bhar-deep: #0e3a4e;       /* بحري غامق — hover/ضغط */
+  --bhar-soft: rgba(21, 91, 122, 0.09);
+  --bhar-line: rgba(21, 91, 122, 0.22);
+
+  --jibs: #f6f1e6;            /* جبس — خلفية */
+  --jibs-card: #fffdf6;       /* سطح البطاقات */
+  --jibs-deep: #ece4d3;       /* خلفية أدق/فوارق */
+
+  --nhas: #9c5b2c;            /* نحاس — العنصر المميز */
+  --nhas-deep: #7e4a22;
+  --nhas-soft: rgba(156, 91, 44, 0.13);
+  --nhas-line: rgba(156, 91, 44, 0.32);
+
+  --naanaa: #1e7a55;          /* نعناع — نجاح/جاهز */
+  --naanaa-deep: #155d40;
+  --naanaa-soft: rgba(30, 122, 85, 0.13);
+
+  --zaafran: #c9880e;         /* زعفران — انتظار/تنبيه */
+  --zaafran-deep: #9c6a0a;
+  --zaafran-soft: rgba(201, 136, 14, 0.15);
+
+  --felfel: #be3a25;          /* فلفل — خطأ/إلغاء */
+  --felfel-deep: #972c1a;
+  --felfel-soft: rgba(190, 58, 37, 0.12);
+
+  --fham: #1c2e36;            /* فحم — نص أساسي */
+  --fham-2: #4d5d63;          /* نص ثانوي */
+  --fham-3: #85939a;          /* نص منزوي */
+  --raml: #e2d8c4;            /* حدود فاتحة */
+  --raml-deep: #cabda0;
+
+  --white: #ffffff;
+
+  /* ——— الخطوط ——— */
+  --font-display: "El Messiri", "Tajawal", system-ui, sans-serif;
+  --font-body: "Tajawal", system-ui, -apple-system, sans-serif;
+
+  /* ——— تشكيل ——— */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-full: 999px;
+  --shadow-1: 0 1px 2px rgba(28, 46, 54, 0.06), 0 4px 16px rgba(28, 46, 54, 0.05);
+  --shadow-2: 0 4px 8px rgba(28, 46, 54, 0.08), 0 18px 40px rgba(28, 46, 54, 0.12);
+  --focus-ring: 0 0 0 3px #fffdf6, 0 0 0 5px var(--bhar);
+}

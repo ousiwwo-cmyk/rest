@@ -1,0 +1,140 @@
+.login-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background:
+    radial-gradient(90% 60% at 100% 0%, rgba(169, 106, 59, 0.22), transparent 60%),
+    var(--jibs);
+}
+.login-card {
+  width: min(100%, 400px);
+  background: var(--jibs-card);
+  border: 1px solid var(--raml);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+  padding: 28px 26px;
+}
+.login-card .head { display: flex; align-items: center; flex-direction: column; gap: 10px; text-align: center; margin-bottom: 20px; }
+.login-card .head h1 { font-size: 24px; }
+.demo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bhar-soft);
+  color: var(--bhar-deep);
+  border: 1px dashed var(--bhar-line);
+  padding: 6px 12px;
+  border-radius: var(--r-full);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.demo-chip:hover { background: var(--bhar-line); }
+
+/* ——— شاشات النادل ——— */
+.waiter { min-height: 100vh; }
+.waiter-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--jibs);
+  border-bottom: 1px solid var(--raml);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.waiter-body { max-width: 900px; margin: 0 auto; padding: 18px 18px 40px; }
+.waiter-section { display: flex; align-items: center; gap: 10px; margin: 22px 2px 12px; }
+.waiter-section h2 { font-size: 20px; }
+.waiter-section .line { flex: 1; height: 1.5px; background: var(--raml); }
+
+.tbl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+}
+@media (max-width: 480px) {
+  .tbl-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+}
+
+.tbl-card {
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  border: 2px solid var(--raml);
+  background: var(--jibs-card);
+  text-align: start;
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+.tbl-card:active { transform: scale(0.97); }
+.tbl-card .tbl-head {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fff;
+  background: var(--bhar);
+}
+.tbl-card .tbl-head.free { background: var(--fham); opacity: 0.9; }
+.tbl-card .tbl-head.review { background: var(--zaafran); }
+.tbl-card .tbl-no { font-family: var(--font-display); font-weight: 700; font-size: 22px; }
+.tbl-card .tbl-foot { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tbl-card .tbl-state { font-size: 13px; font-weight: 700; color: var(--fham-2); display: flex; align-items: center; gap: 6px; }
+.pulse-pill {
+  background: var(--zaafran);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: var(--r-full);
+}
+
+/* تفاصيل الطاولة */
+.tab-det { padding-bottom: 40px; }
+.tab-det-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.tab-det-no {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  background: var(--bhar);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 30px;
+  position: relative;
+  overflow: hidden;
+}
+.tab-det-no .watermark { position: absolute; top: -5px; right: -5px; opacity: 0.3; }
+.tab-det-no > span:last-child { position: relative; z-index: 1; }
+.tab-det-open { color: var(--fham-3); font-size: 13px; font-weight: 500; }
+
+.waiter-order {
+  border-radius: var(--r-md);
+  padding: 14px;
+  margin-top: 10px;
+}
+.waiter-order .wo-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.waiter-order .wo-no { font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+.waiter-order .wo-time { font-size: 13px; color: var(--fham-3); }
+.wo-items { margin-top: 10px; }
+.wo-item { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px dashed var(--raml); font-size: 15px; }
+.wo-item .nm { flex: 1; min-width: 0; }
+.wo-item .nt { display: block; font-size: 13px; color: var(--zaafran-deep); }
+.wo-item .qty { font-weight: 800; color: var(--bhar); }
+
+.waiter-totals {
+  background: var(--jibs-card);
+  border: 1.5px solid var(--raml);
+  border-radius: var(--r-lg);
+  padding: 16px;
+  margin-top: 16px;
+}
+.waiter-totals .tr { display: flex; justify-content: space-between; padding: 5px 0; font-size: 16px; }
+.waiter-totals .tr.grand { border-top: 1.5px dashed var(--raml-deep); margin-top: 8px; padding-top: 12px; font-weight: 800; font-size: 20px; color: var(--bhar); }
