@@ -1,16 +1,53 @@
-# React + Vite
+# القصبة البيضاء — نظام المطعم
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+منظومة إدارة مطعم «القصبة البيضاء» الجزائري (قسنطينة): واجهات ويب متعددة (زبون / مطبخ / نادل / كاشير / مدير) + تطبيق نادل طبيعي بـ React Native (Expo).
 
-Currently, two official plugins are available:
+- بحري `#155B7A`، جبس `#F6F1E6`، نحاس `#9C5B2C`، نعناع/زعفران/فلفل للدلالات، فحم للنص
+- نجمة ثمانية مميّزة، خطا El Messiri / Tajawal، عربي RTL كامل
+- متاح وضعان: **محلي** (بدون خادم، حالتان منفصلتان لكل جهاز) و**سحابي** عبر Supabase (الطلبات تصل للمطبخ في الوقت الفعلي عبر كل الأجهزة)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## التشغيل
 
-## React Compiler
+```bash
+npm install
+npm run dev        # أو npm run build && npm run preview (منفذ 4173)
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+مسارات الواجهات: `/` (زبون، الطلب + «طلباتي»)، `/kitchen` (مطبخ)، `/waiter` (نادل)، `/pos` (كاشير)، `/manager` (مدير) — وأي مسار آخر يذرف إلى `/`.
 
-## Expanding the Oxlint configuration
+دخول تجريبي: `amir/1234` (نادل) · `karima/1234` (كاشير) · `nabil/1234` (مدير).
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## الوضع المحلي (بلا اتصال)
+
+فارغ `.env` (أو انسخ `.env.example` كما هو): كل واجهة تحتفظ بحالة مستقلة في `localStorage` — مناسبة للعرض فقط.
+
+## الوضع السحابي (Supabase) — الطلبات تعبر الأجهزة
+
+1. أنشئ مشروعاً في [supabase.com](https://supabase.com)، ثم **SQL Editor → New query** وشفّر كامل `supabase/schema.sql` (المخطط + RLS مفتوحة للتجربة + البذرة).
+2. فعّل **Realtime → Tables** وأضف الجداول الثمانية.
+3. انسخ `.env.example` إلى `.env` واملأ `VITE_SUPABASE_URL` و`VITE_SUPABASE_ANON_KEY`.
+4. أعد التشغيل؛ عند الاتصال يُسحب لقطة كاملة ثم يعمل التزامن عبر Realtime + تحديث دوري (15ث)؛ أي تغيير من أي جهاز يظهر على البقية فوراً.
+5. «زر التصفير» في لوحة المدير ينفّذ دالة `reset_all` (تُفرغ الجداول).
+
+> ملاحظة: المفتاح `ANON` يكفي للتجربة لأن سياسات RLS مفتوحة؛ لإنتاج احذف `demo_all` وقيّد الصلاحيات.
+
+## الاختبارات والتثبّت
+
+```bash
+npm run lint                  # oxlint — صفر تحذيرات
+npm run build                 # بناء Vite
+npm run test:sync             # محاكاة خادم وهمي: جهازا نادل+مطبخ يتزامنان عبر Realtime
+node scripts/smoke.mjs        # E2E فعلي (Vite preview على 4173 + Chrome): مسار الزبون/المطبخ/النادل/الكاشير/المدير
+node scripts/verify.mjs       # فحوصات التصميم: RTL، لا تمرير أفقي، تباين WCAG AA، أحجام KDS، التركيز
+```
+
+## البنية
+
+- `src/apps/` — تطبيقات الزبون/المطبخ/النادل/الكاشير/المدير (Gate في `App.jsx` — `src/main.jsx`)
+- `src/store/` — `StoreContext.jsx` (مخزن الحالة، تلقائياً سحابي عند توفر مفتاح) + `sync.js` (محرّك المزامنة، متوافق مع الاختبار بحقن `db` وهمي)
+- `src/lib/supabase.js` — مهايئ `createClient` (`list/insert/update/remove/rpc/subscribe`)
+- `src/components/` — واجهات مشتركة (نجمة، بطاقة طبق، شارات، KDS…)
+- `src/styles/tokens.css` — متغيرات التصميم
+- `supabase/schema.sql` — مخطط قاعدة البيانات + RLS + Realtime + بذرة (كل الأرقام والمعرّفات مطابقة لبذرة التطبيق)
+
+التطبيق النقال: انظر `mobile/README.md`.

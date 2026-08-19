@@ -1,11 +1,14 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { seedData } from "./data";
 import { uid } from "./utils";
+import { hasSupabase } from "../lib/supabase";
+import { createSyncEngine } from "./sync";
 
 const StoreCtx = createContext(null);
 const LS_KEY = "casba-state-v1";
+const USER_KEY = "casba-user";
 
-function load() {
+function localLoad() {
   try {
     const raw = localStorage.getItem(LS_KEY);
     if (raw) {
@@ -18,11 +21,19 @@ function load() {
   return seedData();
 }
 
+function loadUserId() {
+  try {
+    return JSON.parse(sessionStorage.getItem(USER_KEY) || "null");
+  } catch {
+    return null;
+  }
+}
+
 export function StoreProvider({ children }) {
-  const [state, setState] = useState(load);
+  const [state, setState] = useState(() => (hasSupabase ? null : localLoad()));
   const [cart, setCart] = useState({});
   const [tableCtx, setTableCtx] = useState(null);
-  const [user, setUser] = useState(null);
+  const [userId, setUserId] = useState(loadUserId);
   const [myOrders, setMyOrders] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("casba-myorders") || "[]");
@@ -30,14 +41,30 @@ export function StoreProvider({ children }) {
       return [];
     }
   });
+  const engineRef = useRef(null);
+
+  useEffect(() => {
+    if (!hasSupabase) return;
+    const engine = createSyncEngine();
+    engineRef.current = engine;
+    const off = engine.on((s, ready) => {
+      if (ready) setState(s);
+    });
+    engine.mount();
+    return () => {
+      off();
+      engine.dispose();
+      engineRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     try {
-      localStorage.setItem(LS_KEY, JSON.stringify(state));
+      sessionStorage.setItem(USER_KEY, JSON.stringify(userId));
     } catch {
       /* تجاهل */
     }
-  }, [state]);
+  }, [userId]);
 
   useEffect(() => {
     try {
@@ -47,31 +74,49 @@ export function StoreProvider({ children }) {
     }
   }, [myOrders]);
 
-  const api = useMemo(() => {
-    const touch = (patch) => setState((s) => (typeof patch === "function" ? patch(s) : { ...s, ...patch }));
+  useEffect(() => {
+    if (!hasSupabase && state) {
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify(state));
+      } catch {
+        /* تجاهل */
+      }
+    }
+  }, [state]);
 
-    const findDish = (id) => state.dishes.find((d) => d.id === id);
+  const user = useMemo(
+    () => (userId ? state?.staff?.find((s) => s.id === userId) || null : null),
+    [userId, state]
+  );
+
+  const patch = (fn) => setState((prev) => fn(prev));
+  const remote = () => engineRef.current;
+
+  const api = useMemo(() => {
+    const s = state;
+
+    const nextNo = () => (s ? s.orders.reduce((m, o) => Math.max(m, o.no || 0), 1000) + 1 : 1000 + myOrders.length + 1);
 
     return {
-      state,
-      cart,
+      state: s,
       user,
+      cart,
       tableCtx,
       myOrders,
 
       login: (username, password) => {
-        const u = state.staff.find(
+        const u = s?.staff.find(
           (x) => x.username === username.trim().toLowerCase() && x.password === password
         );
         if (u && u.active) {
-          setUser(u);
+          setUserId(u.id);
           return u;
         }
         return null;
       },
-      logout: () => setUser(null),
+      logout: () => setUserId(null),
 
-      /* ——— سلة الزبون ——— */
+      /* ——— سلة الزبون (محلية لكل جهاز) ——— */
       addToCart: (dishId, qty = 1, note = "") => {
         setCart((c) => ({
           ...c,
@@ -95,37 +140,49 @@ export function StoreProvider({ children }) {
       placeOrder: (tableId, takeawayName) => {
         const items = Object.values(cart).map((i) => ({ dishId: i.dishId, qty: i.qty, note: i.note }));
         if (!items.length) return null;
+        const now = Date.now();
+        const isDine = !!tableCtx;
+        let sessionId = null;
+        let createdSession = null;
+        if (isDine) {
+          const ex = s.sessions.find((x) => x.tableId === tableCtx && !x.closedAt);
+          if (ex) sessionId = ex.id;
+          else {
+            sessionId = uid("s");
+            createdSession = { id: sessionId, tableId: tableCtx, waiterId: null, openedAt: now, closedAt: null };
+          }
+        }
         const order = {
           id: uid("o"),
-          no: 1000 + state.orders.length + 1,
-          type: tableCtx ? "dinein" : "takeaway",
-          tableId: tableCtx || undefined,
-          sessionId: tableCtx ? state.sessions.find((s) => s.tableId === tableCtx && !s.closedAt)?.id : undefined,
+          no: nextNo(),
+          type: isDine ? "dinein" : "takeaway",
+          tableId: isDine ? tableCtx : undefined,
+          sessionId,
           channel: "customer",
           status: "sent",
-          createdAt: Date.now(),
+          createdAt: now,
           items,
+          takeaway: !isDine && takeawayName ? { name: takeawayName } : undefined,
         };
-        if (!tableCtx && takeawayName) order.takeaway = { name: takeawayName };
-        let sessionId = order.sessionId;
-        if (tableCtx && !sessionId) {
-          sessionId = uid("s");
-          touch((s) => ({
-            ...s,
-            sessions: [...s.sessions, { id: sessionId, tableId: tableCtx, waiterId: null, openedAt: Date.now(), closedAt: null }],
-          }));
-          order.sessionId = sessionId;
-        }
-        setState((s) => ({ ...s, orders: [...s.orders, order] }));
+        patch((prev) => ({
+          ...prev,
+          sessions: createdSession ? [...prev.sessions, createdSession] : prev.sessions,
+          orders: [...prev.orders, order],
+        }));
         setMyOrders((m) => [...m, order.id]);
         setCart({});
+        const r = remote();
+        if (r) {
+          if (createdSession) r.openSession(createdSession);
+          r.placeOrder(order, items);
+        }
         return order;
       },
 
       placeTakeawayOrder: (items, name, channel) => {
         const order = {
           id: uid("o"),
-          no: 1000 + state.orders.length + 1,
+          no: nextNo(),
           type: "takeaway",
           channel,
           status: "sent",
@@ -133,112 +190,126 @@ export function StoreProvider({ children }) {
           takeaway: { name },
           items,
         };
-        setState((s) => ({ ...s, orders: [...s.orders, order] }));
+        patch((prev) => ({ ...prev, orders: [...prev.orders, order] }));
+        const r = remote();
+        if (r) r.placeOrder(order, items);
         return order;
       },
 
       setOrderStatus: (orderId, status) => {
-        touch((s) => ({
-          ...s,
-          orders: s.orders.map((o) => (o.id === orderId ? { ...o, status } : o)),
+        patch((prev) => ({
+          ...prev,
+          orders: prev.orders.map((o) => (o.id === orderId ? { ...o, status } : o)),
         }));
+        remote()?.setOrderStatus(orderId, status);
       },
 
       /* ——— الجلسات ——— */
       openSession: (tableId, waiterId) => {
         const sid = uid("s");
-        setState((s) => ({
-          ...s,
-          sessions: [...s.sessions, { id: sid, tableId, waiterId, openedAt: Date.now(), closedAt: null }],
-        }));
+        const ses = { id: sid, tableId, waiterId, openedAt: Date.now(), closedAt: null };
+        patch((prev) => ({ ...prev, sessions: [...prev.sessions, ses] }));
+        remote()?.openSession(ses);
         return sid;
       },
       closeSession: (sessionId, byUserId) => {
-        const ses = state.sessions.find((s) => s.id === sessionId);
+        const ses = s?.sessions.find((x) => x.id === sessionId);
         if (!ses || ses.closedAt) return;
-        const sOrders = state.orders.filter((o) => o.sessionId === sessionId && o.status !== "delivered");
-        const total = sOrders.reduce((sum, o) => sum + o.items.reduce((a, it) => a + (findDish(it.dishId)?.price || 0) * it.qty, 0), 0);
+        const sOrders = s.orders.filter((o) => o.sessionId === sessionId && o.status !== "delivered");
+        const total = sOrders.reduce((sum, o) => sum + o.items.reduce((a, it) => a + (s.dishes.find((d) => d.id === it.dishId)?.price || 0) * it.qty, 0), 0);
         const now = Date.now();
-        setState((s) => ({
-          ...s,
-          sessions: s.sessions.map((x) => (x.id === sessionId ? { ...x, closedAt: now } : x)),
-          orders: s.orders.map((o) => (o.sessionId === sessionId ? { ...o, status: "delivered" } : o)),
+        patch((prev) => ({
+          ...prev,
+          sessions: prev.sessions.map((x) => (x.id === sessionId ? { ...x, closedAt: now } : x)),
+          orders: prev.orders.map((o) => (o.sessionId === sessionId ? { ...o, status: "delivered" } : o)),
           transactions: [
-            ...s.transactions,
+            ...prev.transactions,
             { id: uid("x"), kind: "dinein", sessionId, tableId: ses.tableId, amount: total, by: byUserId, at: now },
           ],
         }));
+        remote()?.closeSession(sessionId, byUserId);
       },
 
       settleTakeaway: (orderId, byUserId) => {
-        const o = state.orders.find((x) => x.id === orderId);
-        if (!o) return;
-        const total = o.items.reduce((a, it) => a + (findDish(it.dishId)?.price || 0) * it.qty, 0);
+        const sOrders = s?.orders || [];
+        const items = sOrders.find((o) => o.id === orderId)?.items || [];
+        const total = items.reduce((a, it) => a + (s.dishes.find((d) => d.id === it.dishId)?.price || 0) * it.qty, 0);
         const now = Date.now();
-        setState((s) => ({
-          ...s,
-          orders: s.orders.map((x) => (x.id === orderId ? { ...x, status: "delivered" } : x)),
+        patch((prev) => ({
+          ...prev,
+          orders: prev.orders.map((x) => (x.id === orderId ? { ...x, status: "delivered" } : x)),
           transactions: [
-            ...s.transactions,
+            ...prev.transactions,
             { id: uid("x"), kind: "takeaway", orderId, amount: total, by: byUserId, at: now },
           ],
         }));
+        remote()?.settleTakeaway(orderId, byUserId);
       },
 
       /* ——— القائمة ——— */
       upsertDish: (dish) => {
-        setState((s) => {
-          const exists = s.dishes.some((d) => d.id === dish.id);
-          return {
-            ...s,
-            dishes: exists ? s.dishes.map((d) => (d.id === dish.id ? dish : d)) : [...s.dishes, dish],
-          };
+        patch((prev) => {
+          const exists = prev.dishes.some((d) => d.id === dish.id);
+          return { ...prev, dishes: exists ? prev.dishes.map((d) => (d.id === dish.id ? dish : d)) : [...prev.dishes, dish] };
         });
+        remote()?.upsertRow("dishes", dish);
       },
-      deleteDish: (id) => setState((s) => ({ ...s, dishes: s.dishes.filter((d) => d.id !== id) })),
+      deleteDish: (id) => {
+        patch((prev) => ({ ...prev, dishes: prev.dishes.filter((d) => d.id !== id) }));
+        remote()?.deleteRow("dishes", id);
+      },
 
       /* ——— الطاولات ——— */
       upsertTable: (table) => {
-        setState((s) => {
-          const exists = s.tables.some((t) => t.id === table.id);
-          return {
-            ...s,
-            tables: exists ? s.tables.map((t) => (t.id === table.id ? table : t)) : [...s.tables, table],
-          };
+        patch((prev) => {
+          const exists = prev.tables.some((t) => t.id === table.id);
+          return { ...prev, tables: exists ? prev.tables.map((t) => (t.id === table.id ? table : t)) : [...prev.tables, table] };
         });
+        remote()?.upsertRow("tables", table);
       },
-      deleteTable: (id) => setState((s) => ({ ...s, tables: s.tables.filter((t) => t.id !== id) })),
+      deleteTable: (id) => {
+        patch((prev) => ({ ...prev, tables: prev.tables.filter((t) => t.id !== id) }));
+        remote()?.deleteRow("tables", id);
+      },
 
       /* ——— الموظفون ——— */
       upsertStaff: (st) => {
-        setState((s) => {
-          const exists = s.staff.some((x) => x.id === st.id);
-          return {
-            ...s,
-            staff: exists ? s.staff.map((x) => (x.id === st.id ? st : x)) : [...s.staff, st],
-          };
+        patch((prev) => {
+          const exists = prev.staff.some((x) => x.id === st.id);
+          return { ...prev, staff: exists ? prev.staff.map((x) => (x.id === st.id ? st : x)) : [...prev.staff, st] };
         });
+        remote()?.upsertRow("staff", st);
       },
-      toggleStaffActive: (id) =>
-        setState((s) => ({
-          ...s,
-          staff: s.staff.map((x) => (x.id === id ? { ...x, active: !x.active } : x)),
-        })),
-      deleteStaff: (id) => setState((s) => ({ ...s, staff: s.staff.filter((x) => x.id !== id) })),
+      toggleStaffActive: (id) => {
+        const cur = s?.staff.find((x) => x.id === id);
+        patch((prev) => ({
+          ...prev,
+          staff: prev.staff.map((x) => (x.id === id ? { ...x, active: !x.active } : x)),
+        }));
+        if (cur) remote()?.upsertRow("staff", { ...cur, active: !cur.active });
+      },
+      deleteStaff: (id) => {
+        patch((prev) => ({ ...prev, staff: prev.staff.filter((x) => x.id !== id) }));
+        remote()?.deleteRow("staff", id);
+      },
 
       reset: () => {
-        const sd = seedData();
-        setState(sd);
+        if (remote()) {
+          setState(null);
+          remote().reset();
+        } else {
+          setState(seedData());
+        }
         setCart({});
         setMyOrders([]);
-        setUser(null);
+        setUserId(null);
       },
     };
-  }, [state, cart, tableCtx, myOrders, user]);
+  }, [state, cart, tableCtx, myOrders, userId, user]);
 
   const derived = useMemo(() => {
-    const sessions = state.sessions;
-    const orders = state.orders;
+    const sessions = state?.sessions || [];
+    const orders = state?.orders || [];
     const tableState = (tableId) => {
       const ses = sessions.find((s) => s.tableId === tableId && !s.closedAt);
       if (!ses) return { status: "free", session: null };
@@ -252,9 +323,17 @@ export function StoreProvider({ children }) {
         return o.tableId === tableId && ses && !ses.closedAt;
       });
     return { tableState, openSessions, tableOrders, orders, sessions };
-  }, [state.sessions, state.orders]);
+  }, [state]);
 
-  return <StoreCtx.Provider value={{ ...api, ...derived }}>{children}</StoreCtx.Provider>;
+  if (hasSupabase && !state) {
+    return (
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f6f1e6", color: "#85939a", fontWeight: 700, fontFamily: "Tajawal, sans-serif" }}>
+        جارٍ التحميل من قاعدة البيانات…
+      </div>
+    );
+  }
+
+  return <StoreCtx.Provider value={{ ...api, ...derived, loading: hasSupabase && !state }}>{children}</StoreCtx.Provider>;
 }
 
 // oxlint-disable-next-line only-export-components — hook مخرَج من ملف مزوّد السياق
